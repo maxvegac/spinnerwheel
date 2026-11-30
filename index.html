@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standup Wheel</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  try { const t = localStorage.getItem('standup-wheel-v1:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script type="module">
+  // Windows doesn't render flag emojis natively; this loads a flags-only font when needed.
+  import { polyfillCountryFlagEmojis } from "https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/index.js";
+  try { polyfillCountryFlagEmojis(); } catch {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f1ec;
+    --bg-dot: #e4e0d6;
+    --panel: #ffffff;
+    --panel-2: #f7f6f2;
+    --text: #1c1a24;
+    --muted: #77737f;
+    --line: #e8e5de;
+    --accent: #4f46e5;
+    --accent-soft: #eceafd;
+    --accent-text: #ffffff;
+    --ok: #0f9f6e;
+    --ok-soft: #e3f5ee;
+    --warn: #c2700a;
+    --warn-soft: #fbf0df;
+    --danger: #d9363e;
+    --rim: #221f35;
+    --pointer: #221f35;
+    --hub-ring: #221f35;
+    --seg-shade: rgba(0,0,0,0);
+    --seg-line: rgba(255,255,255,.55);
+    --wheel-shadow: rgba(28,26,36,.18);
+    --shadow: 0 1px 2px rgba(28,26,36,.06), 0 8px 24px rgba(28,26,36,.06);
+    --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --body: "Twemoji Country Flags", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0e1014;
+      --bg-dot: #1a1e25;
+      --panel: #161920;
+      --panel-2: #1d2129;
+      --text: #e9ebf1;
+      --muted: #8c93a3;
+      --line: #282d37;
+      --accent: #7471f5;
+      --accent-soft: #25244d;
+      --accent-text: #ffffff;
+      --ok: #3ecf8e;
+      --ok-soft: #11291f;
+      --warn: #f5b54a;
+      --warn-soft: #2d2312;
+      --danger: #ff6b6b;
+      --rim: #2b303b;
+      --pointer: #eef0f5;
+      --hub-ring: #3a404d;
+      --seg-shade: rgba(10,12,16,.22);
+      --seg-line: rgba(14,16,20,.7);
+      --wheel-shadow: rgba(0,0,0,.55);
+      --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1014;
+    --bg-dot: #1a1e25;
+    --panel: #161920;
+    --panel-2: #1d2129;
+    --text: #e9ebf1;
+    --muted: #8c93a3;
+    --line: #282d37;
+    --accent: #7471f5;
+    --accent-soft: #25244d;
+    --accent-text: #ffffff;
+    --ok: #3ecf8e;
+    --ok-soft: #11291f;
+    --warn: #f5b54a;
+    --warn-soft: #2d2312;
+    --danger: #ff6b6b;
+    --rim: #2b303b;
+    --pointer: #eef0f5;
+    --hub-ring: #3a404d;
+    --seg-shade: rgba(10,12,16,.22);
+    --seg-line: rgba(14,16,20,.7);
+    --wheel-shadow: rgba(0,0,0,.55);
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--text);
+    font: 15px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+
+  .lang-sel {
+    height: 38px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    border-radius: 12px; padding: 0 10px; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  .lang-sel:hover { border-color: var(--muted); }
+  .sound-toggle {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); border-radius: 12px;
+    padding: 7px 10px 7px 12px; font-weight: 600; font-size: 14px;
+  }
+  .sound-toggle:hover { border-color: var(--muted); }
+  .sound-icon { font-size: 16px; line-height: 1; }
+  .switch { width: 36px; height: 20px; border-radius: 99px; background: var(--line); position: relative; transition: background .2s; }
+  .switch > span {
+    position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s;
+  }
+  .sound-toggle[aria-checked="true"] .switch { background: var(--accent); }
+  .sound-toggle[aria-checked="true"] .switch > span { transform: translateX(16px); }
+
+  /* ---------- Layout ---------- */
+  .app {
+    max-width: 1180px; margin: 0 auto; padding: 24px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; padding: 16px; } }
+
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 34px; height: 34px; border-radius: 10px; }
+  .brand h1 { font: 800 22px/1 var(--display); letter-spacing: -.02em; margin: 0; }
+  .topbar .grow { flex: 1; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: 17px;
+  }
+  .icon-btn:hover { border-color: var(--muted); }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- Stage ---------- */
+  .stage { padding: 28px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+
+  .progress { width: min(100%, 480px); }
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .progress-head .round { font: 600 13px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .progress-head .count { font: 800 20px var(--display); }
+  .progress-head .count small { font: 500 14px var(--body); color: var(--muted); }
+  .track { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; border: 1px solid var(--line); }
+  .track > div { height: 100%; background: var(--ok); border-radius: 99px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+
+  .wheel-box { position: relative; width: min(100%, 480px); aspect-ratio: 1; }
+  .wheel-box canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 18px 30px var(--wheel-shadow)); }
+  .pointer {
+    position: absolute; left: 50%; top: -14px; width: 40px; height: 52px;
+    transform: translateX(-50%); transform-origin: 50% 20%;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,.3));
+    z-index: 2;
+  }
+  .pointer.tick { animation: tick .12s ease-out; }
+  @keyframes tick { 0% { transform: translateX(-50%) rotate(0); } 40% { transform: translateX(-50%) rotate(-16deg); } 100% { transform: translateX(-50%) rotate(0); } }
+
+  .hub {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 22%; aspect-ratio: 1; border-radius: 50%;
+    border: 5px solid var(--hub-ring); background: var(--panel);
+    font: 800 clamp(13px, 2.6vw, 18px) var(--display); letter-spacing: .04em; color: var(--text);
+    cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.25), inset 0 -4px 0 rgba(0,0,0,.06);
+    transition: transform .15s;
+  }
+  .hub:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.05); }
+  .hub:disabled { cursor: default; color: var(--muted); }
+
+  .spin-btn {
+    background: var(--accent); color: var(--accent-text); border: 0; border-radius: 14px;
+    padding: 14px 44px; font: 800 19px var(--display); letter-spacing: .01em; cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, black), 0 10px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .spin-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, black); }
+  .spin-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .speed { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .speed .seg { display: flex; gap: 2px; padding: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+  .speed .seg button {
+    border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+  }
+  .speed .seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .options { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; }
+  .stepper { display: flex; align-items: center; gap: 2px; padding: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+  .stepper button { border: 0; background: transparent; width: 28px; height: 26px; border-radius: 7px; cursor: pointer; font-weight: 700; color: var(--muted); }
+  .stepper button:hover { background: var(--panel); color: var(--text); }
+  .stepper output { min-width: 46px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .timer {
+    width: min(100%, 480px); display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 6px 14px; align-items: center;
+    padding: 14px 16px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--line);
+  }
+  .timer[hidden] { display: none; }
+  .timer .avatar { width: 44px; height: 44px; border-radius: 13px; font-size: 16px; }
+  .timer .who { min-width: 0; }
+  .timer .who .label { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .timer .who .pname { display: block; font: 800 20px/1.2 var(--display); }
+  .timer .clock { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .timer .tbar { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .timer .tbar > div { height: 100%; width: 0; background: var(--ok); border-radius: 99px; transition: width .25s linear, background .3s; }
+  .timer .tactions { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .timer .tactions .grow { flex: 1; }
+  .timer.warn .clock { color: var(--warn); }
+  .timer.warn .tbar > div { background: var(--warn); }
+  .timer.over { border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
+  .timer.over .clock { color: var(--danger); }
+  .timer.over .tbar > div { background: var(--danger); }
+  .timer.paused .clock { opacity: .5; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 18%, transparent); } }
+  .pill.time { background: var(--accent-soft); color: var(--accent); }
+  .kbd-hint { color: var(--muted); font-size: 13px; margin-top: -10px; }
+  kbd { font: 600 11px var(--body); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--panel-2); }
+
+  .banner {
+    width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--warn-soft); border-radius: 14px; padding: 12px 14px;
+  }
+  .banner p { margin: 0; flex: 1; min-width: 200px; font-size: 14px; }
+  .banner b { color: var(--warn); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+    padding: 7px 14px; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--panel-2); border-color: transparent; }
+  .btn.danger { color: var(--danger); }
+  .btn.sm { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+
+  /* ---------- Sidebar ---------- */
+  .side { overflow: hidden; }
+  .tabs { display: flex; gap: 4px; padding: 6px; margin: 14px 14px 0; background: var(--panel-2); border-radius: 12px; }
+  .tabs button {
+    flex: 1; border: 0; background: transparent; padding: 8px 6px; border-radius: 8px;
+    font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .tabs .badge { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .pane { padding: 16px 18px 18px; }
+  .pane[hidden] { display: none; }
+
+  form.add { display: flex; gap: 8px; margin-bottom: 14px; }
+  form.add input {
+    flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel-2); outline: none;
+  }
+  form.add input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .group-label {
+    font: 600 12px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 14px 0 6px; display: flex; justify-content: space-between;
+  }
+  .group-label:first-of-type { margin-top: 0; }
+  ul.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  ul.people li {
+    display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 7px; border-radius: 12px;
+    transition: background .15s;
+  }
+  ul.people li:hover { background: var(--panel-2); }
+  ul.people li .actions { display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+  ul.people li:hover .actions, ul.people li:focus-within .actions { opacity: 1; }
+  @media (hover: none) { ul.people li .actions { opacity: 1; } }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center;
+    color: #fff; font: 700 13px var(--body); letter-spacing: .02em;
+  }
+  .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  li.done .avatar, li.skipped .avatar { opacity: .45; }
+  li.done .pname, li.skipped .pname { color: var(--muted); }
+  li.skipped .pname { text-decoration: line-through; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.skip { background: var(--warn-soft); color: var(--warn); }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px 0; text-align: center; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--panel-2); border-radius: 14px; padding: 12px 14px; }
+  .tile b { display: block; font: 800 24px/1.1 var(--display); }
+  .tile span { color: var(--muted); font-size: 12px; }
+  .stat-row { display: grid; grid-template-columns: 32px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 6px 0; }
+  .stat-row .info { min-width: 0; }
+  .stat-row .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .stat-row .top .pname { font-weight: 500; }
+  .stat-row .top .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-row .sub { font-size: 12px; color: var(--muted); }
+  .stat-row .bar { height: 6px; border-radius: 99px; background: var(--panel-2); margin: 4px 0 2px; overflow: hidden; }
+  .stat-row .bar > div { height: 100%; border-radius: 99px; }
+  .never { color: var(--warn); font-weight: 600; }
+
+  ol.history { list-style: none; margin: 0; padding: 0; max-height: 460px; overflow: auto; }
+  ol.history li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  ol.history li:last-child { border-bottom: 0; }
+  ol.history .avatar { width: 26px; height: 26px; border-radius: 8px; font-size: 11px; }
+  ol.history time { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .round-sep { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 12px 0 4px !important; border: 0 !important; }
+
+  .pane-foot { margin-top: 16px; display: flex; justify-content: flex-end; }
+
+  /* ---------- Winner modal ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px;
+    background: rgba(15,13,25,.55); backdrop-filter: blur(4px);
+    animation: fade .2s ease-out;
+  }
+  .overlay[hidden] { display: none; }
+  .winner {
+    width: min(100%, 420px); text-align: center; padding: 30px 26px 24px;
+    background: var(--panel); border-radius: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.35);
+    animation: pop .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  .winner .avatar { width: 84px; height: 84px; border-radius: 26px; font-size: 32px; margin: 0 auto 14px; }
+  .winner .label { font: 600 12px var(--body); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+  .winner .name { font: 800 clamp(30px, 8vw, 44px)/1.1 var(--display); letter-spacing: -.02em; margin: 6px 0 4px; word-break: break-word; }
+  .winner .left { color: var(--muted); font-size: 14px; }
+  .winner .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+  .winner .actions .btn { padding: 11px 16px; font-size: 15px; border-radius: 12px; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+
+  .dialog {
+    width: min(100%, 480px); padding: 24px; background: var(--panel); border-radius: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: pop .3s cubic-bezier(.2,1.2,.4,1);
+  }
+  .dialog h3 { font: 800 22px/1.2 var(--display); margin: 0 0 6px; }
+  .dialog p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .dialog label { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; cursor: pointer; }
+  .dialog input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .dialog .link {
+    width: 100%; margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel-2); font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text);
+  }
+  .dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  .dialog ul.names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+  .dialog ul.names li { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: var(--panel-2); font-size: 13px; font-weight: 500; }
+  .dialog ul.names .avatar { width: 22px; height: 22px; border-radius: 99px; font-size: 10px; }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><img src="assets/icon.svg" alt=""><h1>Standup Wheel</h1></div>
+    <div class="grow"></div>
+    <select class="lang-sel" id="langSel" data-i18n-aria="language">
+      <option value="es">🇪🇸 Español</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="pt">🇧🇷 Português</option>
+      <option value="zh">🇨🇳 中文</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="ar">🇸🇦 العربية</option>
+      <option value="pa">🇮🇳 ਪੰਜਾਬੀ</option>
+    </select>
+    <button class="icon-btn" id="shareBtn" data-i18n-title="share" data-i18n-aria="share">🔗</button>
+    <button class="icon-btn" id="themeBtn"></button>
+    <button class="sound-toggle" id="soundBtn" role="switch" aria-checked="true">
+      <span class="sound-icon" id="soundIcon"></span>
+      <span id="soundLabel"></span>
+      <span class="switch"><span></span></span>
+    </button>
+  </div>
+
+  <section class="card stage">
+    <div class="banner" id="resumeBanner" hidden>
+      <p id="resumeText"></p>
+      <button class="btn sm" id="resumeContinue" data-i18n="continue"></button>
+      <button class="btn sm primary" id="resumeReset" data-i18n="newRound"></button>
+    </div>
+
+    <div class="progress">
+      <div class="progress-head">
+        <span class="round" id="roundLabel"></span>
+        <span class="count" id="progressCount"></span>
+      </div>
+      <div class="track"><div id="progressBar"></div></div>
+    </div>
+
+    <div class="timer" id="timer" hidden>
+      <div class="avatar" id="timerAvatar"></div>
+      <div class="who"><div class="label" data-i18n="speaking"></div><span class="pname" id="timerName"></span></div>
+      <div class="clock" id="timerClock">0:00</div>
+      <div class="tbar"><div id="timerBar"></div></div>
+      <div class="tactions">
+        <button class="btn sm" id="timerPause"></button>
+        <button class="btn sm" id="timerAdd">+30 s</button>
+        <span class="grow"></span>
+        <button class="btn sm ghost" id="timerStop" data-i18n="stop"></button>
+        <button class="btn sm primary" id="timerNext" data-i18n="next"></button>
+      </div>
+    </div>
+
+    <div class="wheel-box">
+      <svg class="pointer" id="pointer" viewBox="0 0 40 52" aria-hidden="true">
+        <path d="M20 50 L4 16 A17 17 0 1 1 36 16 Z" fill="var(--pointer)"/>
+        <circle cx="20" cy="17" r="7" fill="var(--panel)"/>
+      </svg>
+      <canvas id="wheel" width="960" height="960"></canvas>
+      <button class="hub" id="hubBtn"></button>
+    </div>
+
+    <button class="spin-btn" id="spinBtn"></button>
+    <div class="options">
+    <div class="speed">
+      <span data-i18n="speed"></span>
+      <div class="seg" id="speedSeg">
+        <button data-speed="normal" data-i18n="speedNormal"></button>
+        <button data-speed="fast" data-i18n="speedFast"></button>
+        <button data-speed="turbo" data-i18n="speedTurbo"></button>
+      </div>
+    </div>
+    <div class="speed" data-i18n-title="timerTitle">
+      <span data-i18n="timer"></span>
+      <div class="stepper">
+        <button id="timerMinus" data-i18n-aria="less">−</button>
+        <output id="timerDefault"></output>
+        <button id="timerPlus" data-i18n-aria="more">+</button>
+      </div>
+    </div>
+    </div>
+    <div class="kbd-hint" data-i18n-html="kbdHint"></div>
+  </section>
+
+  <aside class="card side">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="team" aria-selected="true"><span data-i18n="tabTeam"></span><span class="badge" id="teamBadge"></span></button>
+      <button role="tab" data-tab="stats" aria-selected="false" data-i18n="tabStats"></button>
+      <button role="tab" data-tab="history" aria-selected="false" data-i18n="tabHistory"></button>
+    </div>
+
+    <div class="pane" data-pane="team">
+      <form class="add" id="addForm">
+        <input id="addInput" data-i18n-ph="addPh" autocomplete="off">
+        <button class="btn primary" type="submit" data-i18n="add"></button>
+      </form>
+      <div id="peopleGroups"></div>
+      <div class="pane-foot">
+        <button class="btn sm" id="newRoundBtn" data-i18n="newRoundBtn"></button>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="stats" hidden>
+      <div class="tiles" id="tiles"></div>
+      <div id="statsList"></div>
+      <div class="pane-foot">
+        <button class="btn sm ghost danger" id="resetStatsBtn" data-i18n="resetStats"></button>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="history" hidden>
+      <ol class="history" id="history"></ol>
+    </div>
+  </aside>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="winner" role="dialog" aria-modal="true" aria-labelledby="winnerName">
+    <div class="avatar" id="winnerAvatar"></div>
+    <div class="label" data-i18n="yourTurn"></div>
+    <div class="name" id="winnerName"></div>
+    <div class="left" id="winnerLeft"></div>
+    <div class="actions">
+      <button class="btn primary" id="winnerOk"></button>
+      <button class="btn" id="winnerSkip" data-i18n="skipWinner"></button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="shareOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shareH">
+    <h3 id="shareH" data-i18n="shareTitle"></h3>
+    <p data-i18n="shareDesc"></p>
+    <label><input type="checkbox" id="incRound" checked> <span data-i18n="incRound"></span></label>
+    <label><input type="checkbox" id="incStats" checked> <span data-i18n="incStats"></span></label>
+    <input class="link" id="shareLink" readonly>
+    <div class="row">
+      <button class="btn" id="shareClose" data-i18n="close"></button>
+      <button class="btn primary" id="shareCopy"></button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="importOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="importH">
+    <h3 id="importH" data-i18n="importTitle"></h3>
+    <p id="importText"></p>
+    <ul class="names" id="importNames"></ul>
+    <div class="row">
+      <button class="btn" id="importCancel" data-i18n="cancel"></button>
+      <button class="btn primary" id="importOk" data-i18n="import"></button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  const KEY = 'standup-wheel-v1';
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+
+  // ---------- i18n ----------
+  const I18N = {
+    es: {
+      sound: 'Sonido', muted: 'Silenciado', language: 'Idioma',
+      continue: 'Continuar', newRound: 'Nueva ronda', newRoundBtn: '↺ Nueva ronda',
+      speaking: 'Hablando', pause: 'Pausa', resume: 'Reanudar', stop: 'Terminar', next: 'Siguiente ⏭',
+      hub: 'GIRAR', spin: 'Girar la rueda', hurry: 'Acelerar ⏩',
+      speed: 'Velocidad', speedNormal: 'Normal', speedFast: 'Rápida', speedTurbo: 'Turbo',
+      timer: 'Timer', timerTitle: 'Tiempo por persona (se puede cambiar por persona en la pestaña Equipo)',
+      less: 'Menos tiempo', more: 'Más tiempo', off: 'Off',
+      kbdHint: '<kbd>Espacio</kbd> para girar · vuelve a presionar para acelerar el giro',
+      tabTeam: 'Equipo', tabStats: 'Estadísticas', tabHistory: 'Historial',
+      addPh: 'Agregar persona (o varias, con coma)', add: 'Agregar', resetStats: 'Borrar estadísticas',
+      yourTurn: 'Te toca', ok: '¡Listo!', skipWinner: 'No está · saltar y volver a girar',
+      allDone: '¡Todos pasaron! 🎉', addToStart: 'Agrega personas para empezar',
+      left: 'Quedan {n} por pasar', lastOne: 'Era la última persona de la ronda 🎉', startTimer: 'Empezar ⏱ {t}',
+      promptTimer: 'Minutos para {name} (ej: 1.5). Vacío = usar el predeterminado ({t}).', invalid: 'Valor inválido',
+      confirmRemove: '¿Eliminar a {name}? Sus estadísticas también se borran.',
+      confirmReset: '¿Borrar todas las estadísticas e historial? La lista de personas se mantiene.',
+      today: 'hoy {t}', round: 'Ronda {n}', progress: '{done}<small> / {active} pasaron</small>',
+      emptyTeam: 'Todavía no hay nadie.<br>Agrega a tu equipo arriba 👆',
+      skip: 'Saltar', skipTitle: 'No está hoy / off', giveBack: 'Devolver', giveBackTitle: 'Volver a ponerlo en la rueda',
+      include: 'Incluir', personTimer: 'Definir timer para esta persona', remove: 'Eliminar', customTimer: 'Timer personalizado',
+      grpPending: 'En la rueda', grpDone: 'Ya pasaron', grpSkipped: 'Saltados', offPill: 'off',
+      tTotal: 'Selecciones totales', tRounds: 'Rondas', tAvg: 'Promedio por persona', tNever: 'Nunca seleccionados',
+      noData: 'Sin datos todavía.', never: 'nunca', lastTime: 'Última vez: {d}', avgTalk: 'habla prom. {t}', skippedN: 'saltado {n}×',
+      noHistory: 'Nadie ha sido seleccionado aún.',
+      resumeRound: 'Quedó una ronda a medias: <b>{n} ya pasaron</b>{skipped}. ¿Seguimos o empezamos de cero?',
+      resumeSkipped: ' y {n} saltados',
+    },
+    en: {
+      sound: 'Sound', muted: 'Muted', language: 'Language',
+      continue: 'Continue', newRound: 'New round', newRoundBtn: '↺ New round',
+      speaking: 'Speaking', pause: 'Pause', resume: 'Resume', stop: 'End', next: 'Next ⏭',
+      hub: 'SPIN', spin: 'Spin the wheel', hurry: 'Speed up ⏩',
+      speed: 'Speed', speedNormal: 'Normal', speedFast: 'Fast', speedTurbo: 'Turbo',
+      timer: 'Timer', timerTitle: 'Time per person (can be overridden per person in the Team tab)',
+      less: 'Less time', more: 'More time', off: 'Off',
+      kbdHint: '<kbd>Space</kbd> to spin · press again to speed it up',
+      tabTeam: 'Team', tabStats: 'Stats', tabHistory: 'History',
+      addPh: 'Add person (or several, comma-separated)', add: 'Add', resetStats: 'Clear stats',
+      yourTurn: "You're up", ok: 'Done!', skipWinner: 'Not here · skip and spin again',
+      allDone: "Everyone's done! 🎉", addToStart: 'Add people to get started',
+      left: '{n} left to go', lastOne: 'That was the last one this round 🎉', startTimer: 'Start ⏱ {t}',
+      promptTimer: 'Minutes for {name} (e.g. 1.5). Empty = use the default ({t}).', invalid: 'Invalid value',
+      confirmRemove: 'Remove {name}? Their stats will be deleted too.',
+      confirmReset: 'Clear all stats and history? The people list is kept.',
+      today: 'today {t}', round: 'Round {n}', progress: '{done}<small> / {active} done</small>',
+      emptyTeam: 'No one here yet.<br>Add your team above 👆',
+      skip: 'Skip', skipTitle: 'Not here today / off', giveBack: 'Put back', giveBackTitle: 'Put them back on the wheel',
+      include: 'Include', personTimer: 'Set a timer for this person', remove: 'Remove', customTimer: 'Custom timer',
+      grpPending: 'On the wheel', grpDone: 'Already went', grpSkipped: 'Skipped', offPill: 'off',
+      tTotal: 'Total picks', tRounds: 'Rounds', tAvg: 'Average per person', tNever: 'Never picked',
+      noData: 'No data yet.', never: 'never', lastTime: 'Last time: {d}', avgTalk: 'avg. talk {t}', skippedN: 'skipped {n}×',
+      noHistory: 'No one has been picked yet.',
+      resumeRound: 'A round was left unfinished: <b>{n} already went</b>{skipped}. Continue or start over?',
+      resumeSkipped: ' and {n} skipped',
+    },
+    pt: {
+      sound: 'Som', muted: 'Mudo', language: 'Idioma',
+      continue: 'Continuar', newRound: 'Nova rodada', newRoundBtn: '↺ Nova rodada',
+      speaking: 'Falando', pause: 'Pausar', resume: 'Retomar', stop: 'Encerrar', next: 'Próximo ⏭',
+      hub: 'GIRAR', spin: 'Girar a roda', hurry: 'Acelerar ⏩',
+      speed: 'Velocidade', speedNormal: 'Normal', speedFast: 'Rápida', speedTurbo: 'Turbo',
+      timer: 'Timer', timerTitle: 'Tempo por pessoa (pode ser alterado por pessoa na aba Equipe)',
+      less: 'Menos tempo', more: 'Mais tempo', off: 'Off',
+      kbdHint: '<kbd>Espaço</kbd> para girar · pressione de novo para acelerar',
+      tabTeam: 'Equipe', tabStats: 'Estatísticas', tabHistory: 'Histórico',
+      addPh: 'Adicionar pessoa (ou várias, com vírgula)', add: 'Adicionar', resetStats: 'Apagar estatísticas',
+      yourTurn: 'Sua vez', ok: 'Pronto!', skipWinner: 'Não está · pular e girar de novo',
+      allDone: 'Todos já foram! 🎉', addToStart: 'Adicione pessoas para começar',
+      left: 'Faltam {n}', lastOne: 'Era a última pessoa da rodada 🎉', startTimer: 'Começar ⏱ {t}',
+      promptTimer: 'Minutos para {name} (ex: 1.5). Vazio = usar o padrão ({t}).', invalid: 'Valor inválido',
+      confirmRemove: 'Remover {name}? As estatísticas também serão apagadas.',
+      confirmReset: 'Apagar todas as estatísticas e o histórico? A lista de pessoas é mantida.',
+      today: 'hoje {t}', round: 'Rodada {n}', progress: '{done}<small> / {active} já foram</small>',
+      emptyTeam: 'Ninguém ainda.<br>Adicione sua equipe acima 👆',
+      skip: 'Pular', skipTitle: 'Não está hoje / off', giveBack: 'Devolver', giveBackTitle: 'Colocar de volta na roda',
+      include: 'Incluir', personTimer: 'Definir timer para esta pessoa', remove: 'Remover', customTimer: 'Timer personalizado',
+      grpPending: 'Na roda', grpDone: 'Já foram', grpSkipped: 'Pulados', offPill: 'off',
+      tTotal: 'Seleções totais', tRounds: 'Rodadas', tAvg: 'Média por pessoa', tNever: 'Nunca selecionados',
+      noData: 'Sem dados ainda.', never: 'nunca', lastTime: 'Última vez: {d}', avgTalk: 'fala média {t}', skippedN: 'pulado {n}×',
+      noHistory: 'Ninguém foi selecionado ainda.',
+      resumeRound: 'Ficou uma rodada pela metade: <b>{n} já foram</b>{skipped}. Continuar ou começar de novo?',
+      resumeSkipped: ' e {n} pulados',
+    },
+    // generated translations
+    zh: {"sound": "声音", "muted": "静音", "language": "语言", "continue": "继续", "newRound": "新一轮", "newRoundBtn": "↺ 新一轮", "speaking": "正在发言", "pause": "暂停", "resume": "继续", "stop": "结束", "next": "下一位 ⏭", "hub": "转", "spin": "转动转盘", "hurry": "加速 ⏩", "speed": "速度", "speedNormal": "正常", "speedFast": "快速", "speedTurbo": "极速", "timer": "计时", "timerTitle": "每人时长（可在“团队”标签页中为个人单独设置）", "less": "减少时间", "more": "增加时间", "off": "关", "kbdHint": "按 <kbd>空格</kbd> 转动 · 再按一次可加速", "tabTeam": "团队", "tabStats": "统计", "tabHistory": "历史", "addPh": "添加成员（多人用逗号分隔）", "add": "添加", "resetStats": "清除统计", "yourTurn": "轮到你了", "ok": "好了！", "skipWinner": "不在 · 跳过并重新转动", "allDone": "所有人都发言了！🎉", "addToStart": "添加成员即可开始", "left": "还剩 {n} 人", "lastOne": "这是本轮最后一位 🎉", "startTimer": "开始 ⏱ {t}", "promptTimer": "{name} 的分钟数（例如 1.5）。留空 = 使用默认值（{t}）。", "invalid": "无效的值", "confirmRemove": "删除 {name}？相关统计数据也会被删除。", "confirmReset": "清除所有统计和历史记录？成员列表会保留。", "today": "今天 {t}", "round": "第 {n} 轮", "progress": "{done}<small> / {active} 已发言</small>", "emptyTeam": "还没有成员。<br>在上方添加你的团队 👆", "skip": "跳过", "skipTitle": "今天不在 / 休假", "giveBack": "放回", "giveBackTitle": "放回转盘", "include": "加入", "personTimer": "为此人设置计时", "remove": "删除", "customTimer": "自定义计时", "grpPending": "在转盘上", "grpDone": "已发言", "grpSkipped": "已跳过", "offPill": "不在", "tTotal": "总抽中次数", "tRounds": "轮数", "tAvg": "人均次数", "tNever": "从未被抽中", "noData": "暂无数据。", "never": "从未", "lastTime": "上次：{d}", "avgTalk": "平均发言 {t}", "skippedN": "跳过 {n} 次", "noHistory": "还没有人被抽中。", "resumeRound": "有一轮尚未完成：<b>已有 {n} 人发言</b>{skipped}。继续还是重新开始？", "resumeSkipped": "，{n} 人跳过"},
+    ru: {"sound": "Звук", "muted": "Без звука", "language": "Язык", "continue": "Продолжить", "newRound": "Новый раунд", "newRoundBtn": "↺ Новый раунд", "speaking": "Говорит", "pause": "Пауза", "resume": "Продолжить", "stop": "Завершить", "next": "Следующий ⏭", "hub": "КРУТИТЬ", "spin": "Крутить колесо", "hurry": "Ускорить ⏩", "speed": "Скорость", "speedNormal": "Обычная", "speedFast": "Быстрая", "speedTurbo": "Турбо", "timer": "Таймер", "timerTitle": "Время на человека (можно задать индивидуально во вкладке «Команда»)", "less": "Меньше времени", "more": "Больше времени", "off": "Выкл", "kbdHint": "<kbd>Пробел</kbd> — крутить · нажмите ещё раз, чтобы ускорить", "tabTeam": "Команда", "tabStats": "Статистика", "tabHistory": "История", "addPh": "Добавить человека (или нескольких через запятую)", "add": "Добавить", "resetStats": "Сбросить статистику", "yourTurn": "Твоя очередь", "ok": "Готово!", "skipWinner": "Нет на месте · пропустить и крутить снова", "allDone": "Все выступили! 🎉", "addToStart": "Добавьте людей, чтобы начать", "left": "Осталось: {n}", "lastOne": "Это был последний участник раунда 🎉", "startTimer": "Старт ⏱ {t}", "promptTimer": "Минуты для {name} (напр. 1.5). Пусто = по умолчанию ({t}).", "invalid": "Неверное значение", "confirmRemove": "Удалить {name}? Статистика тоже будет удалена.", "confirmReset": "Удалить всю статистику и историю? Список людей сохранится.", "today": "сегодня {t}", "round": "Раунд {n}", "progress": "{done}<small> / {active} выступили</small>", "emptyTeam": "Пока никого нет.<br>Добавьте команду выше 👆", "skip": "Пропустить", "skipTitle": "Сегодня нет / выходной", "giveBack": "Вернуть", "giveBackTitle": "Вернуть на колесо", "include": "Включить", "personTimer": "Задать таймер для этого человека", "remove": "Удалить", "customTimer": "Свой таймер", "grpPending": "На колесе", "grpDone": "Уже выступили", "grpSkipped": "Пропущены", "offPill": "нет", "tTotal": "Всего выборов", "tRounds": "Раунды", "tAvg": "В среднем на человека", "tNever": "Ни разу не выбраны", "noData": "Пока нет данных.", "never": "ни разу", "lastTime": "Последний раз: {d}", "avgTalk": "в среднем {t}", "skippedN": "пропущен {n}×", "noHistory": "Пока никто не выбран.", "resumeRound": "Раунд не завершён: <b>выступили {n}</b>{skipped}. Продолжить или начать заново?", "resumeSkipped": ", пропущено {n}"},
+    ar: {"sound": "الصوت", "muted": "صامت", "language": "اللغة", "continue": "متابعة", "newRound": "جولة جديدة", "newRoundBtn": "↺ جولة جديدة", "speaking": "يتحدث الآن", "pause": "إيقاف مؤقت", "resume": "استئناف", "stop": "إنهاء", "next": "التالي ⏭", "hub": "دوّر", "spin": "أدِر العجلة", "hurry": "تسريع ⏩", "speed": "السرعة", "speedNormal": "عادية", "speedFast": "سريعة", "speedTurbo": "فائقة", "timer": "المؤقت", "timerTitle": "الوقت لكل شخص (يمكن تغييره لكل شخص من تبويب الفريق)", "less": "وقت أقل", "more": "وقت أكثر", "off": "إيقاف", "kbdHint": "<kbd>مسافة</kbd> للتدوير · اضغط مرة أخرى للتسريع", "tabTeam": "الفريق", "tabStats": "الإحصائيات", "tabHistory": "السجل", "addPh": "أضف شخصًا (أو عدة أشخاص مفصولين بفاصلة)", "add": "إضافة", "resetStats": "مسح الإحصائيات", "yourTurn": "دورك", "ok": "تم!", "skipWinner": "غير موجود · تخطَّ وأدِر مجددًا", "allDone": "انتهى الجميع! 🎉", "addToStart": "أضف أشخاصًا للبدء", "left": "المتبقون: {n}", "lastOne": "كان هذا آخر شخص في الجولة 🎉", "startTimer": "ابدأ ⏱ {t}", "promptTimer": "عدد الدقائق لـ {name} (مثال: 1.5). اتركه فارغًا لاستخدام الافتراضي ({t}).", "invalid": "قيمة غير صالحة", "confirmRemove": "حذف {name}؟ ستُحذف الإحصائيات المرتبطة أيضًا.", "confirmReset": "مسح كل الإحصائيات والسجل؟ ستبقى قائمة الأشخاص.", "today": "اليوم {t}", "round": "الجولة {n}", "progress": "{done}<small> / {active} انتهوا</small>", "emptyTeam": "لا يوجد أحد بعد.<br>أضف فريقك في الأعلى 👆", "skip": "تخطَّ", "skipTitle": "غير موجود اليوم / إجازة", "giveBack": "إرجاع", "giveBackTitle": "إعادة إلى العجلة", "include": "تضمين", "personTimer": "تعيين مؤقت لهذا الشخص", "remove": "حذف", "customTimer": "مؤقت مخصص", "grpPending": "على العجلة", "grpDone": "انتهوا", "grpSkipped": "تم تخطيهم", "offPill": "غائب", "tTotal": "إجمالي الاختيارات", "tRounds": "الجولات", "tAvg": "المتوسط لكل شخص", "tNever": "لم يُختاروا أبدًا", "noData": "لا توجد بيانات بعد.", "never": "أبدًا", "lastTime": "آخر مرة: {d}", "avgTalk": "متوسط الحديث {t}", "skippedN": "تُخطّي {n}×", "noHistory": "لم يُختر أحد بعد.", "resumeRound": "هناك جولة لم تكتمل: <b>انتهى {n}</b>{skipped}. هل نتابع أم نبدأ من جديد؟", "resumeSkipped": "، وتم تخطي {n}"},
+    pa: {"sound": "ਆਵਾਜ਼", "muted": "ਮਿਊਟ", "language": "ਭਾਸ਼ਾ", "continue": "ਜਾਰੀ ਰੱਖੋ", "newRound": "ਨਵਾਂ ਗੇੜ", "newRoundBtn": "↺ ਨਵਾਂ ਗੇੜ", "speaking": "ਬੋਲ ਰਹੇ ਹਨ", "pause": "ਰੋਕੋ", "resume": "ਮੁੜ ਸ਼ੁਰੂ", "stop": "ਖਤਮ ਕਰੋ", "next": "ਅਗਲਾ ⏭", "hub": "ਘੁਮਾਓ", "spin": "ਚੱਕਰ ਘੁਮਾਓ", "hurry": "ਤੇਜ਼ ਕਰੋ ⏩", "speed": "ਰਫ਼ਤਾਰ", "speedNormal": "ਆਮ", "speedFast": "ਤੇਜ਼", "speedTurbo": "ਟਰਬੋ", "timer": "ਟਾਈਮਰ", "timerTitle": "ਹਰ ਵਿਅਕਤੀ ਲਈ ਸਮਾਂ (ਟੀਮ ਟੈਬ ਵਿੱਚ ਹਰ ਵਿਅਕਤੀ ਲਈ ਵੱਖਰਾ ਰੱਖਿਆ ਜਾ ਸਕਦਾ ਹੈ)", "less": "ਘੱਟ ਸਮਾਂ", "more": "ਵੱਧ ਸਮਾਂ", "off": "ਬੰਦ", "kbdHint": "ਘੁਮਾਉਣ ਲਈ <kbd>ਸਪੇਸ</kbd> · ਤੇਜ਼ ਕਰਨ ਲਈ ਦੁਬਾਰਾ ਦਬਾਓ", "tabTeam": "ਟੀਮ", "tabStats": "ਅੰਕੜੇ", "tabHistory": "ਇਤਿਹਾਸ", "addPh": "ਵਿਅਕਤੀ ਸ਼ਾਮਲ ਕਰੋ (ਜਾਂ ਕਈ, ਕੌਮੇ ਨਾਲ)", "add": "ਸ਼ਾਮਲ ਕਰੋ", "resetStats": "ਅੰਕੜੇ ਮਿਟਾਓ", "yourTurn": "ਤੁਹਾਡੀ ਵਾਰੀ", "ok": "ਹੋ ਗਿਆ!", "skipWinner": "ਮੌਜੂਦ ਨਹੀਂ · ਛੱਡੋ ਅਤੇ ਮੁੜ ਘੁਮਾਓ", "allDone": "ਸਾਰਿਆਂ ਦੀ ਵਾਰੀ ਹੋ ਗਈ! 🎉", "addToStart": "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਲੋਕ ਸ਼ਾਮਲ ਕਰੋ", "left": "{n} ਬਾਕੀ", "lastOne": "ਇਹ ਇਸ ਗੇੜ ਦਾ ਆਖਰੀ ਵਿਅਕਤੀ ਸੀ 🎉", "startTimer": "ਸ਼ੁਰੂ ⏱ {t}", "promptTimer": "{name} ਲਈ ਮਿੰਟ (ਜਿਵੇਂ 1.5)। ਖਾਲੀ = ਡਿਫਾਲਟ ਵਰਤੋ ({t})।", "invalid": "ਗਲਤ ਮੁੱਲ", "confirmRemove": "ਕੀ {name} ਨੂੰ ਹਟਾਉਣਾ ਹੈ? ਉਨ੍ਹਾਂ ਦੇ ਅੰਕੜੇ ਵੀ ਮਿਟ ਜਾਣਗੇ।", "confirmReset": "ਕੀ ਸਾਰੇ ਅੰਕੜੇ ਅਤੇ ਇਤਿਹਾਸ ਮਿਟਾਉਣਾ ਹੈ? ਲੋਕਾਂ ਦੀ ਸੂਚੀ ਰਹੇਗੀ।", "today": "ਅੱਜ {t}", "round": "ਗੇੜ {n}", "progress": "{done}<small> / {active} ਹੋ ਗਏ</small>", "emptyTeam": "ਹਾਲੇ ਕੋਈ ਨਹੀਂ।<br>ਉੱਪਰ ਆਪਣੀ ਟੀਮ ਸ਼ਾਮਲ ਕਰੋ 👆", "skip": "ਛੱਡੋ", "skipTitle": "ਅੱਜ ਮੌਜੂਦ ਨਹੀਂ / ਛੁੱਟੀ", "giveBack": "ਵਾਪਸ ਪਾਓ", "giveBackTitle": "ਚੱਕਰ 'ਤੇ ਵਾਪਸ ਪਾਓ", "include": "ਸ਼ਾਮਲ ਕਰੋ", "personTimer": "ਇਸ ਵਿਅਕਤੀ ਲਈ ਟਾਈਮਰ ਰੱਖੋ", "remove": "ਹਟਾਓ", "customTimer": "ਨਿੱਜੀ ਟਾਈਮਰ", "grpPending": "ਚੱਕਰ 'ਤੇ", "grpDone": "ਵਾਰੀ ਹੋ ਗਈ", "grpSkipped": "ਛੱਡੇ ਗਏ", "offPill": "ਛੁੱਟੀ", "tTotal": "ਕੁੱਲ ਚੋਣਾਂ", "tRounds": "ਗੇੜ", "tAvg": "ਪ੍ਰਤੀ ਵਿਅਕਤੀ ਔਸਤ", "tNever": "ਕਦੇ ਨਹੀਂ ਚੁਣੇ ਗਏ", "noData": "ਹਾਲੇ ਕੋਈ ਡਾਟਾ ਨਹੀਂ।", "never": "ਕਦੇ ਨਹੀਂ", "lastTime": "ਪਿਛਲੀ ਵਾਰ: {d}", "avgTalk": "ਔਸਤ ਗੱਲ {t}", "skippedN": "{n}× ਛੱਡਿਆ", "noHistory": "ਹਾਲੇ ਤੱਕ ਕੋਈ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ।", "resumeRound": "ਇੱਕ ਗੇੜ ਅਧੂਰਾ ਰਹਿ ਗਿਆ: <b>{n} ਦੀ ਵਾਰੀ ਹੋ ਗਈ</b>{skipped}। ਜਾਰੀ ਰੱਖੀਏ ਜਾਂ ਨਵਾਂ ਸ਼ੁਰੂ ਕਰੀਏ?", "resumeSkipped": ", {n} ਛੱਡੇ ਗਏ"},
+  };
+  const THEME_STR = {
+    es: { themeAuto: 'Tema: automático', themeLight: 'Tema: claro', themeDark: 'Tema: oscuro' },
+    en: { themeAuto: 'Theme: auto', themeLight: 'Theme: light', themeDark: 'Theme: dark' },
+    pt: { themeAuto: 'Tema: automático', themeLight: 'Tema: claro', themeDark: 'Tema: escuro' },
+    zh: { themeAuto: '主题：自动', themeLight: '主题：浅色', themeDark: '主题：深色' },
+    ru: { themeAuto: 'Тема: авто', themeLight: 'Тема: светлая', themeDark: 'Тема: тёмная' },
+    ar: { themeAuto: 'السمة: تلقائي', themeLight: 'السمة: فاتح', themeDark: 'السمة: داكن' },
+    pa: { themeAuto: 'ਥੀਮ: ਆਟੋ', themeLight: 'ਥੀਮ: ਹਲਕਾ', themeDark: 'ਥੀਮ: ਗੂੜ੍ਹਾ' },
+  };
+  Object.entries(THEME_STR).forEach(([l, o]) => Object.assign(I18N[l], o));
+  const SHARE_STR = {
+    es: {"share": "Compartir", "shareTitle": "Compartir configuración", "shareDesc": "Quien abra este enlace podrá cargar el equipo y la configuración en su navegador y seguir desde ahí.", "incStats": "Incluir estadísticas e historial", "incRound": "Incluir la ronda en curso", "copy": "Copiar enlace", "copied": "¡Copiado! ✓", "close": "Cerrar", "importTitle": "Configuración compartida", "importDesc": "Este enlace trae un equipo de {n} personas. Al importarlo se reemplazan el equipo y la configuración guardados en este navegador.", "import": "Importar", "cancel": "Cancelar", "importBad": "El enlace compartido no es válido o está incompleto."},
+    en: {"share": "Share", "shareTitle": "Share setup", "shareDesc": "Anyone who opens this link can load the team and settings into their browser and pick up from there.", "incStats": "Include stats and history", "incRound": "Include the current round", "copy": "Copy link", "copied": "Copied! ✓", "close": "Close", "importTitle": "Shared setup", "importDesc": "This link contains a team of {n} people. Importing it replaces the team and settings saved in this browser.", "import": "Import", "cancel": "Cancel", "importBad": "The shared link is invalid or incomplete."},
+    pt: {"share": "Compartilhar", "shareTitle": "Compartilhar configuração", "shareDesc": "Quem abrir este link poderá carregar a equipe e a configuração no navegador e continuar a partir daí.", "incStats": "Incluir estatísticas e histórico", "incRound": "Incluir a rodada em andamento", "copy": "Copiar link", "copied": "Copiado! ✓", "close": "Fechar", "importTitle": "Configuração compartilhada", "importDesc": "Este link traz uma equipe de {n} pessoas. Ao importar, a equipe e a configuração salvas neste navegador serão substituídas.", "import": "Importar", "cancel": "Cancelar", "importBad": "O link compartilhado é inválido ou está incompleto."},
+    zh: {"share": "分享", "shareTitle": "分享配置", "shareDesc": "任何打开此链接的人都可以将团队和设置加载到自己的浏览器中并继续使用。", "incStats": "包含统计和历史", "incRound": "包含当前轮次", "copy": "复制链接", "copied": "已复制！✓", "close": "关闭", "importTitle": "共享的配置", "importDesc": "此链接包含 {n} 人的团队。导入后将替换此浏览器中保存的团队和设置。", "import": "导入", "cancel": "取消", "importBad": "共享链接无效或不完整。"},
+    ru: {"share": "Поделиться", "shareTitle": "Поделиться настройками", "shareDesc": "Любой, кто откроет эту ссылку, сможет загрузить команду и настройки в свой браузер и продолжить.", "incStats": "Включить статистику и историю", "incRound": "Включить текущий раунд", "copy": "Скопировать ссылку", "copied": "Скопировано! ✓", "close": "Закрыть", "importTitle": "Общие настройки", "importDesc": "По этой ссылке передаётся команда из {n} чел. Импорт заменит команду и настройки, сохранённые в этом браузере.", "import": "Импортировать", "cancel": "Отмена", "importBad": "Ссылка недействительна или неполная."},
+    ar: {"share": "مشاركة", "shareTitle": "مشاركة الإعدادات", "shareDesc": "يمكن لأي شخص يفتح هذا الرابط تحميل الفريق والإعدادات في متصفحه والمتابعة من حيث توقفت.", "incStats": "تضمين الإحصائيات والسجل", "incRound": "تضمين الجولة الحالية", "copy": "نسخ الرابط", "copied": "تم النسخ! ✓", "close": "إغلاق", "importTitle": "إعدادات مشتركة", "importDesc": "يحتوي هذا الرابط على فريق من {n} أشخاص. سيؤدي الاستيراد إلى استبدال الفريق والإعدادات المحفوظة في هذا المتصفح.", "import": "استيراد", "cancel": "إلغاء", "importBad": "الرابط المشترك غير صالح أو غير مكتمل."},
+    pa: {"share": "ਸਾਂਝਾ ਕਰੋ", "shareTitle": "ਸੈਟਿੰਗਾਂ ਸਾਂਝੀਆਂ ਕਰੋ", "shareDesc": "ਜੋ ਵੀ ਇਹ ਲਿੰਕ ਖੋਲ੍ਹੇਗਾ, ਉਹ ਟੀਮ ਅਤੇ ਸੈਟਿੰਗਾਂ ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਲੋਡ ਕਰਕੇ ਉੱਥੋਂ ਜਾਰੀ ਰੱਖ ਸਕੇਗਾ।", "incStats": "ਅੰਕੜੇ ਅਤੇ ਇਤਿਹਾਸ ਸ਼ਾਮਲ ਕਰੋ", "incRound": "ਚੱਲ ਰਿਹਾ ਗੇੜ ਸ਼ਾਮਲ ਕਰੋ", "copy": "ਲਿੰਕ ਕਾਪੀ ਕਰੋ", "copied": "ਕਾਪੀ ਹੋ ਗਿਆ! ✓", "close": "ਬੰਦ ਕਰੋ", "importTitle": "ਸਾਂਝੀਆਂ ਸੈਟਿੰਗਾਂ", "importDesc": "ਇਸ ਲਿੰਕ ਵਿੱਚ {n} ਲੋਕਾਂ ਦੀ ਟੀਮ ਹੈ। ਇੰਪੋਰਟ ਕਰਨ ਨਾਲ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਭਾਲੀ ਟੀਮ ਅਤੇ ਸੈਟਿੰਗਾਂ ਬਦਲ ਜਾਣਗੀਆਂ।", "import": "ਇੰਪੋਰਟ ਕਰੋ", "cancel": "ਰੱਦ ਕਰੋ", "importBad": "ਸਾਂਝਾ ਲਿੰਕ ਗਲਤ ਜਾਂ ਅਧੂਰਾ ਹੈ।"},
+  };
+  Object.entries(SHARE_STR).forEach(([l, o]) => Object.assign(I18N[l], o));
+  const LANG_KEY = KEY + ':lang';
+  function detectLang() {
+    try { const saved = localStorage.getItem(LANG_KEY); if (saved && I18N[saved]) return saved; } catch {}
+    for (const l of navigator.languages || [navigator.language || 'en']) {
+      const base = String(l).toLowerCase().split('-')[0];
+      if (I18N[base]) return base;
+    }
+    return 'en';
+  }
+  let lang = detectLang();
+  const T = (k, v = {}) => String(I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = T(el.dataset.i18n));
+    document.querySelectorAll('[data-i18n-html]').forEach(el => el.innerHTML = T(el.dataset.i18nHtml));
+    document.querySelectorAll('[data-i18n-title]').forEach(el => el.title = T(el.dataset.i18nTitle));
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = T(el.dataset.i18nPh));
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
+    $('langSel').value = lang;
+  }
+  function setLang(l) {
+    lang = I18N[l] ? l : 'en';
+    try { localStorage.setItem(LANG_KEY, lang); } catch {}
+    applyStatic();
+    renderSoundBtn(); renderThemeBtn(); renderTimerDefault(); renderTimer(); render();
+    if (!$('resumeBanner').hidden) maybeShowBanner();
+  }
+  const PALETTE = ['#5b5bd6', '#e5487a', '#f2a114', '#12a67a', '#1fa2c9', '#8e4ec6',
+                   '#ef6a3a', '#3e8e4f', '#d6409f', '#2f7fd8', '#c9862b', '#0f9a9a'];
+
+  // ---------- State ----------
+  const defaultState = () => ({
+    people: [],                                 // [{id, name, c}]
+    round: { n: 1, picked: [], skipped: [] },
+    stats: {},                                  // id -> {count, last, skips}
+    history: [],                                // [{id, name, ts, round}]
+    settings: { sound: true, speed: 'normal', timer: 120 },
+  });
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return defaultState();
+      const s = Object.assign(defaultState(), JSON.parse(raw));
+      s.settings = Object.assign({ sound: true, speed: 'normal', timer: 120 }, s.settings);
+      s.people.forEach((p, i) => { if (p.c == null) p.c = i % PALETTE.length; });
+      return s;
+    } catch { return defaultState(); }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+
+  let state = load();
+  let rotation = 0;
+  let spinning = false;
+  let spinList = null;
+  let pendingWinner = null;
+  let anim = null; // {start, end, t0, dur}
+  const SPEEDS = {
+    normal: { turns: 5, extra: 3, dur: 4600, jitter: 1200 },
+    fast:   { turns: 3, extra: 2, dur: 2200, jitter: 500 },
+    turbo:  { turns: 2, extra: 1, dur: 900,  jitter: 200 },
+  };
+
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const byId = (id) => state.people.find(p => p.id === id);
+  const stat = (id) => (state.stats[id] ??= { count: 0, last: null, skips: 0 });
+  const isPicked = (id) => state.round.picked.includes(id);
+  const isSkipped = (id) => state.round.skipped.includes(id);
+  const eligible = () => state.people.filter(p => !isPicked(p.id) && !isSkipped(p.id));
+  const color = (p) => PALETTE[(p?.c ?? 0) % PALETTE.length];
+  const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  function nextColor() {
+    // pick the palette color least used so far
+    const used = PALETTE.map((_, i) => state.people.filter(p => p.c === i).length);
+    const min = Math.min(...used);
+    const last = state.people.at(-1)?.c;
+    const i = used.findIndex((u, i) => u === min && i !== last);
+    return i >= 0 ? i : used.indexOf(min);
+  }
+  // Uniform integer in [0, n) from the browser's cryptographic RNG.
+  // Rejection sampling avoids the (tiny) modulo bias of a plain `% n`.
+  function randInt(n) {
+    const a = new Uint32Array(1), limit = Math.floor(0x100000000 / n) * n;
+    do crypto.getRandomValues(a); while (a[0] >= limit);
+    return a[0] % n;
+  }
+  const cssVar = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  // ---------- Sound ----------
+  let actx = null;
+  function beep(freq = 900, dur = 0.03, vol = 0.05, type = 'triangle') {
+    if (!state.settings.sound) return;
+    try {
+      actx ??= new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    } catch {}
+  }
+  function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, 0.06, 'sine'), i * 90)); }
+
+  // ---------- Wheel ----------
+  const canvas = $('wheel');
+  const ctx = canvas.getContext('2d');
+
+  function drawWheel() {
+    const list = spinList ?? eligible();
+    const W = canvas.width, c = W / 2;
+    const rimW = 30, R = c - 8, Rin = R - rimW;
+    const rim = cssVar('--rim'), panel = cssVar('--panel'), muted = cssVar('--muted'), segShade = cssVar('--seg-shade') || 'transparent';
+    const segLine = cssVar('--seg-line') || 'rgba(255,255,255,.55)';
+    ctx.clearRect(0, 0, W, W);
+
+    // rim
+    ctx.beginPath(); ctx.arc(c, c, R, 0, TAU); ctx.fillStyle = rim; ctx.fill();
+
+    if (list.length === 0) {
+      ctx.beginPath(); ctx.arc(c, c, Rin, 0, TAU); ctx.fillStyle = cssVar('--panel-2'); ctx.fill();
+      ctx.fillStyle = muted; ctx.font = '600 34px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(state.people.length ? T('allDone') : T('addToStart'), c, c - 150);
+      drawPegs(c, R - rimW / 2, 24, 0);
+      return;
+    }
+
+    const seg = TAU / list.length;
+    ctx.save();
+    ctx.translate(c, c);
+    ctx.rotate(rotation);
+    list.forEach((p, i) => {
+      const a0 = -Math.PI / 2 + i * seg, a1 = a0 + seg;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Rin, a0, a1); ctx.closePath();
+      ctx.fillStyle = color(p); ctx.fill();
+      ctx.fillStyle = segShade; ctx.fill();
+      if (list.length > 1) { ctx.strokeStyle = segLine; ctx.lineWidth = 3; ctx.stroke(); }
+
+      ctx.save();
+      ctx.rotate(a0 + seg / 2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      const size = Math.round(Math.max(20, Math.min(44, 320 / list.length + 16)));
+      ctx.font = `700 ${size}px Inter, system-ui, sans-serif`;
+      ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      let label = p.name;
+      const maxW = Rin - 150;
+      while (ctx.measureText(label).width > maxW && label.length > 2) label = label.slice(0, -2) + '…';
+      ctx.fillText(label, Rin - 34, 0);
+      ctx.restore();
+    });
+    // soft inner shading for depth
+    const g = ctx.createRadialGradient(0, 0, Rin * 0.2, 0, 0, Rin);
+    g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(.75, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.16)');
+    ctx.beginPath(); ctx.arc(0, 0, Rin, 0, TAU); ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+
+    drawPegs(c, R - rimW / 2, Math.max(list.length, 1) * (list.length < 8 ? 3 : list.length < 16 ? 2 : 1), rotation);
+  }
+  function drawPegs(c, r, n, rot) {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + rot + (i / n) * TAU;
+      ctx.beginPath(); ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 5.5, 0, TAU);
+      ctx.fillStyle = i % (n / Math.max(1, (spinList ?? eligible()).length)) === 0 ? '#fff' : 'rgba(255,255,255,.45)';
+      ctx.fill();
+    }
+  }
+
+  function hurry() {
+    // fast-forward the current spin: finish the remaining distance quickly
+    if (!anim || anim.hurried) return;
+    anim.start = rotation; anim.t0 = performance.now(); anim.dur = 700; anim.hurried = true;
+    renderControls();
+  }
+
+  function spin() {
+    if (spinning) return hurry();
+    if (!$('overlay').hidden) return;
+    if (timer) stopTimer(true);
+    const list = eligible();
+    if (list.length === 0) return;
+    hideBanner();
+    spinning = true;
+    spinList = list;
+    renderControls(); renderPeople();
+
+    const i = randInt(list.length);
+    const winner = list[i];
+    const seg = TAU / list.length;
+    // pointer at top points to wheel angle (-rotation). Land inside segment i, away from edges.
+    const offset = (0.15 + Math.random() * 0.7) * seg;
+    const desired = ((TAU - (i * seg + offset)) % TAU + TAU) % TAU;
+    const current = ((rotation % TAU) + TAU) % TAU;
+    let delta = desired - current; if (delta < 0) delta += TAU;
+    const sp = SPEEDS[state.settings.speed] ?? SPEEDS.normal;
+    anim = { start: rotation, end: rotation + TAU * (sp.turns + randInt(sp.extra)) + delta,
+             t0: performance.now(), dur: sp.dur + Math.random() * sp.jitter, hurried: false };
+    const ease = (t) => 1 - Math.pow(1 - t, 4);
+    const pointer = $('pointer');
+    let lastSeg = null;
+
+    (function frame(now) {
+      const t = Math.min(1, (now - anim.t0) / anim.dur);
+      rotation = anim.start + (anim.end - anim.start) * ease(t);
+      drawWheel();
+      const under = Math.floor((((-rotation) % TAU + TAU) % TAU) / seg);
+      if (lastSeg !== null && under !== lastSeg && list.length > 1) {
+        pointer.classList.remove('tick'); void pointer.offsetWidth; pointer.classList.add('tick');
+        beep(1100 + Math.random() * 200);
+      }
+      lastSeg = under;
+      if (t < 1) return requestAnimationFrame(frame);
+      rotation = anim.end % TAU;
+      anim = null;
+      spinning = false;
+      spinList = null;
+      choose(winner);
+    })(anim.t0);
+  }
+
+  function choose(p) {
+    state.round.picked.push(p.id);
+    const s = stat(p.id);
+    s.count++; s.last = Date.now();
+    state.history.push({ id: p.id, name: p.name, ts: s.last, round: state.round.n });
+    save();
+    render();
+    showWinner(p);
+  }
+
+  // ---------- Winner modal ----------
+  function showWinner(p) {
+    pendingWinner = p;
+    const left = eligible().length;
+    $('winnerAvatar').textContent = initials(p.name);
+    $('winnerAvatar').style.background = color(p);
+    $('winnerName').textContent = p.name;
+    $('winnerName').style.color = color(p);
+    $('winnerLeft').textContent = left ? T('left', { n: left }) : T('lastOne');
+    const lim = timerLimit(p);
+    $('winnerOk').textContent = lim ? T('startTimer', { t: fmtDur(lim) }) : T('ok');
+    $('overlay').hidden = false;
+    $('winnerOk').focus();
+    fanfare();
+    confetti(color(p));
+  }
+  function closeWinner() { $('overlay').hidden = true; pendingWinner = null; }
+  function acceptWinner() { const p = pendingWinner; closeWinner(); if (p) startTimer(p); }
+
+  // ---------- Timer ----------
+  let timer = null; // {p, limit, startedAt, before, paused, alarmed, warned}
+  let timerInt = null;
+  const timerLimit = (p) => Math.max(0, (p.timer ?? state.settings.timer) * 1000);
+  function fmtDur(ms) {
+    const t = Math.round(Math.abs(ms) / 1000);
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  const timerElapsed = () => timer.before + (timer.paused ? 0 : Date.now() - timer.startedAt);
+  function startTimer(p) {
+    const limit = timerLimit(p);
+    if (!limit) return;
+    timer = { p, limit, startedAt: Date.now(), before: 0, paused: false, alarmed: false, warned: false };
+    $('timerAvatar').textContent = initials(p.name);
+    $('timerAvatar').style.background = color(p);
+    $('timerName').textContent = p.name;
+    $('timer').hidden = false;
+    clearInterval(timerInt);
+    timerInt = setInterval(renderTimer, 200);
+    renderTimer();
+  }
+  function renderTimer() {
+    if (!timer) return;
+    const el = timerElapsed(), left = timer.limit - el;
+    const box = $('timer');
+    $('timerClock').textContent = (left < 0 ? '+' : '') + fmtDur(left);
+    $('timerBar').style.width = `${Math.min(100, (el / timer.limit) * 100)}%`;
+    box.classList.toggle('warn', left >= 0 && left <= Math.min(30000, timer.limit * 0.25));
+    box.classList.toggle('over', left < 0);
+    box.classList.toggle('paused', timer.paused);
+    $('timerPause').textContent = timer.paused ? T('resume') : T('pause');
+    if (!timer.warned && left <= Math.min(30000, timer.limit * 0.25) && left > 0) { timer.warned = true; beep(660, .15, .05, 'sine'); }
+    if (!timer.alarmed && left <= 0) {
+      timer.alarmed = true;
+      [0, 220, 440].forEach(d => setTimeout(() => beep(880, .18, .08, 'square'), d));
+    }
+  }
+  function toggleTimerPause() {
+    if (!timer) return;
+    if (timer.paused) { timer.startedAt = Date.now(); timer.paused = false; }
+    else { timer.before = timerElapsed(); timer.paused = true; }
+    renderTimer();
+  }
+  function stopTimer(record = true) {
+    if (!timer) return;
+    if (record) {
+      const s = stat(timer.p.id);
+      s.talk = (s.talk || 0) + timerElapsed();
+      s.turns = (s.turns || 0) + 1;
+      save();
+    }
+    timer = null;
+    clearInterval(timerInt);
+    $('timer').hidden = true;
+    renderStats();
+  }
+  function setPersonTimer(id) {
+    const p = byId(id); if (!p) return;
+    const cur = p.timer != null ? (p.timer / 60).toString() : '';
+    const v = prompt(T('promptTimer', { name: p.name, t: fmtDur(state.settings.timer * 1000) }), cur);
+    if (v === null) return;
+    if (v.trim() === '') delete p.timer;
+    else {
+      const m = parseFloat(v.replace(',', '.'));
+      if (!isFinite(m) || m < 0) return alert(T('invalid'));
+      p.timer = Math.round(m * 60);
+    }
+    save(); render();
+  }
+  function skipWinner() {
+    const p = pendingWinner; if (!p) return;
+    closeWinner();
+    // revert pick, mark skipped
+    state.round.picked = state.round.picked.filter(x => x !== p.id);
+    const s = stat(p.id);
+    s.count = Math.max(0, s.count - 1);
+    const last = state.history.length - 1;
+    if (last >= 0 && state.history[last].id === p.id) state.history.pop();
+    s.last = [...state.history].reverse().find(h => h.id === p.id)?.ts ?? null;
+    skip(p.id);
+    if (eligible().length) setTimeout(spin, 250);
+  }
+
+  // ---------- Confetti ----------
+  const cc = $('confetti'), cx = cc.getContext('2d');
+  function confetti(main) {
+    const dpr = window.devicePixelRatio || 1;
+    cc.width = innerWidth * dpr; cc.height = innerHeight * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = [main, ...PALETTE.slice(0, 6)];
+    const parts = Array.from({ length: 160 }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .42,
+      vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 5,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+      r: Math.random() * TAU, vr: (Math.random() - .5) * .4,
+      col: colors[randInt(colors.length)],
+    }));
+    const t0 = performance.now();
+    (function frame(now) {
+      const el = now - t0;
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      cx.globalAlpha = Math.max(0, 1 - Math.max(0, el - 1800) / 900);
+      for (const p of parts) {
+        p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+        cx.fillStyle = p.col; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+        cx.restore();
+      }
+      if (el < 2700) requestAnimationFrame(frame); else cx.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  }
+
+  // ---------- Actions ----------
+  function addPeople(text) {
+    const names = text.split(',').map(s => s.trim()).filter(Boolean);
+    for (const name of names) {
+      if (state.people.some(p => p.name.toLowerCase() === name.toLowerCase())) continue;
+      const id = uid();
+      state.people.push({ id, name, c: nextColor() });
+      stat(id);
+    }
+    save(); render();
+  }
+  function removePerson(id) {
+    const p = byId(id);
+    if (!p || !confirm(T('confirmRemove', { name: p.name }))) return;
+    if (timer?.p.id === id) stopTimer(false);
+    state.people = state.people.filter(x => x.id !== id);
+    state.round.picked = state.round.picked.filter(x => x !== id);
+    state.round.skipped = state.round.skipped.filter(x => x !== id);
+    delete state.stats[id];
+    state.history = state.history.filter(h => h.id !== id);
+    save(); render();
+  }
+  function skip(id) {
+    if (isSkipped(id)) return;
+    state.round.skipped.push(id);
+    stat(id).skips++;
+    save(); render();
+  }
+  function unskip(id) {
+    state.round.skipped = state.round.skipped.filter(x => x !== id);
+    const s = stat(id); s.skips = Math.max(0, s.skips - 1);
+    save(); render();
+  }
+  function unpick(id) {
+    state.round.picked = state.round.picked.filter(x => x !== id);
+    save(); render();
+  }
+  function newRound() {
+    stopTimer(true);
+    const touched = state.round.picked.length || state.round.skipped.length;
+    state.round = { n: touched ? state.round.n + 1 : state.round.n, picked: [], skipped: [] };
+    hideBanner();
+    save(); render();
+  }
+  function resetStats() {
+    if (!confirm(T('confirmReset'))) return;
+    state.stats = {}; state.history = [];
+    state.people.forEach(p => stat(p.id));
+    save(); render();
+  }
+
+  // ---------- Rendering ----------
+  function fmtDate(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts), today = new Date();
+    const time = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === today.toDateString()) return T('today', { t: time });
+    return d.toLocaleDateString(lang, { day: 'numeric', month: 'short' }) + ` ${time}`;
+  }
+  function avatarEl(p, cls = '') {
+    const a = document.createElement('div');
+    a.className = 'avatar ' + cls;
+    a.style.background = color(p);
+    a.textContent = initials(p.name);
+    return a;
+  }
+  function btn(label, onclick, cls = 'btn sm ghost', title = '') {
+    const b = document.createElement('button');
+    b.className = cls; b.textContent = label; b.title = title; b.onclick = onclick; b.disabled = spinning;
+    return b;
+  }
+
+  function renderControls() {
+    const n = eligible().length;
+    const canHurry = spinning && anim && !anim.hurried;
+    $('spinBtn').disabled = $('hubBtn').disabled = spinning ? !canHurry : n === 0;
+    $('spinBtn').textContent = spinning ? T('hurry') : T('spin');
+    $('hubBtn').textContent = spinning ? '⏩' : T('hub');
+    $('newRoundBtn').disabled = spinning;
+  }
+
+  function renderProgress() {
+    const active = state.people.length - state.round.skipped.length;
+    const done = state.round.picked.length;
+    $('roundLabel').textContent = T('round', { n: state.round.n });
+    $('progressCount').innerHTML = T('progress', { done, active });
+    $('progressBar').style.width = active ? `${(done / active) * 100}%` : '0';
+    $('teamBadge').textContent = state.people.length || '';
+  }
+
+  function renderPeople() {
+    const box = $('peopleGroups');
+    box.innerHTML = '';
+    if (!state.people.length) {
+      box.innerHTML = `<div class="empty">${T('emptyTeam')}</div>`;
+      return;
+    }
+    const pending = state.people.filter(p => !isPicked(p.id) && !isSkipped(p.id));
+    const done = state.round.picked.map(byId).filter(Boolean);
+    const skipped = state.people.filter(p => isSkipped(p.id));
+
+    const group = (title, list, kind) => {
+      if (!list.length) return;
+      const h = document.createElement('div');
+      h.className = 'group-label';
+      h.innerHTML = `<span>${title}</span><span>${list.length}</span>`;
+      const ul = document.createElement('ul'); ul.className = 'people';
+      list.forEach((p, idx) => {
+        const li = document.createElement('li');
+        li.className = kind;
+        const name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name; name.title = p.name;
+        const actions = document.createElement('span'); actions.className = 'actions';
+        if (kind === 'pending') actions.append(btn(T('skip'), () => skip(p.id), 'btn sm ghost', T('skipTitle')));
+        if (kind === 'done') actions.append(btn(T('giveBack'), () => unpick(p.id), 'btn sm ghost', T('giveBackTitle')));
+        if (kind === 'skipped') actions.append(btn(T('include'), () => unskip(p.id)));
+        actions.append(btn('⏱', () => setPersonTimer(p.id), 'btn sm ghost', T('personTimer')));
+        actions.append(btn('✕', () => removePerson(p.id), 'btn sm ghost danger', T('remove')));
+        li.append(avatarEl(p), name);
+        if (p.timer != null) { const s = document.createElement('span'); s.className = 'pill time'; s.title = T('customTimer'); s.textContent = p.timer ? `⏱ ${fmtDur(p.timer * 1000)}` : `⏱ ${T('offPill')}`; li.append(s); }
+        if (kind === 'done') { const s = document.createElement('span'); s.className = 'pill ok'; s.textContent = `#${idx + 1}`; li.append(s); }
+        if (kind === 'skipped') { const s = document.createElement('span'); s.className = 'pill skip'; s.textContent = T('offPill'); li.append(s); }
+        li.append(actions);
+        ul.append(li);
+      });
+      box.append(h, ul);
+    };
+    group(T('grpPending'), pending, 'pending');
+    group(T('grpDone'), done, 'done');
+    group(T('grpSkipped'), skipped, 'skipped');
+  }
+
+  function renderStats() {
+    const rows = state.people.map(p => ({ p, s: stat(p.id) }))
+      .sort((a, b) => b.s.count - a.s.count || a.p.name.localeCompare(b.p.name));
+    const max = Math.max(1, ...rows.map(r => r.s.count));
+    const never = rows.filter(r => r.s.count === 0).length;
+    const avg = rows.length ? (state.history.length / rows.length).toFixed(1) : '0';
+
+    $('tiles').innerHTML = `
+      <div class="tile"><b>${state.history.length}</b><span>${T('tTotal')}</span></div>
+      <div class="tile"><b>${state.round.n}</b><span>${T('tRounds')}</span></div>
+      <div class="tile"><b>${avg}</b><span>${T('tAvg')}</span></div>
+      <div class="tile"><b style="${never ? 'color:var(--warn)' : ''}">${never}</b><span>${T('tNever')}</span></div>`;
+
+    const box = $('statsList');
+    box.innerHTML = '';
+    if (!rows.length) { box.innerHTML = `<div class="empty">${T('noData')}</div>`; return; }
+    for (const { p, s } of rows) {
+      const row = document.createElement('div');
+      row.className = 'stat-row';
+      row.innerHTML = `
+        <div></div>
+        <div class="info">
+          <div class="top"><span class="pname"></span><span class="n ${s.count ? '' : 'never'}">${s.count || T('never')}</span></div>
+          <div class="bar"><div style="width:${(s.count / max) * 100}%;background:${color(p)}"></div></div>
+          <div class="sub">${T('lastTime', { d: fmtDate(s.last) })}${s.turns ? ` · ${T('avgTalk', { t: fmtDur(s.talk / s.turns) })}` : ''}${s.skips ? ` · ${T('skippedN', { n: s.skips })}` : ''}</div>
+        </div>`;
+      row.firstElementChild.replaceWith(avatarEl(p));
+      row.querySelector('.pname').textContent = p.name;
+      box.append(row);
+    }
+  }
+
+  function renderHistory() {
+    const ol = $('history');
+    ol.innerHTML = '';
+    if (!state.history.length) { ol.innerHTML = `<li class="empty" style="border:0;display:block">${T('noHistory')}</li>`; return; }
+    let lastRound = null;
+    state.history.slice(-80).reverse().forEach(h => {
+      if (h.round !== lastRound) {
+        const sep = document.createElement('li'); sep.className = 'round-sep'; sep.textContent = T('round', { n: h.round });
+        ol.append(sep); lastRound = h.round;
+      }
+      const p = byId(h.id) ?? { name: h.name, c: 0 };
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = p.name;
+      const t = document.createElement('time'); t.textContent = fmtDate(h.ts);
+      li.append(avatarEl(p), name, t);
+      ol.append(li);
+    });
+  }
+
+  function render() {
+    if (!spinning) drawWheel();
+    renderProgress(); renderPeople(); renderStats(); renderHistory(); renderControls();
+  }
+
+  // ---------- Resume banner ----------
+  function hideBanner() { $('resumeBanner').hidden = true; }
+  function maybeShowBanner() {
+    const { picked, skipped } = state.round;
+    if (!picked.length && !skipped.length) return;
+    $('resumeText').innerHTML = T('resumeRound', { n: picked.length, skipped: skipped.length ? T('resumeSkipped', { n: skipped.length }) : '' });
+    $('resumeBanner').hidden = false;
+  }
+
+  // ---------- Tabs ----------
+  function setTab(name) {
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+    document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.pane !== name);
+    try { localStorage.setItem(KEY + ':tab', name); } catch {}
+  }
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  try { const t = localStorage.getItem(KEY + ':tab'); if (t) setTab(t); } catch {}
+
+  // ---------- Wire up ----------
+  function renderSoundBtn() {
+    const on = state.settings.sound;
+    $('soundBtn').setAttribute('aria-checked', on);
+    $('soundIcon').textContent = on ? '🔊' : '🔇';
+    $('soundLabel').textContent = on ? T('sound') : T('muted');
+  }
+  $('soundBtn').onclick = () => { state.settings.sound = !state.settings.sound; save(); renderSoundBtn(); };
+  $('spinBtn').onclick = spin;
+  $('hubBtn').onclick = spin;
+  $('newRoundBtn').onclick = newRound;
+  $('resumeReset').onclick = newRound;
+  $('resumeContinue').onclick = hideBanner;
+  $('resetStatsBtn').onclick = resetStats;
+  $('winnerOk').onclick = acceptWinner;
+  $('timerPause').onclick = toggleTimerPause;
+  $('timerAdd').onclick = () => { if (timer) { timer.limit += 30000; timer.alarmed = timer.warned = false; renderTimer(); } };
+  $('timerStop').onclick = () => stopTimer(true);
+  $('timerNext').onclick = () => { stopTimer(true); if (eligible().length) spin(); };
+  function renderTimerDefault() { $('timerDefault').textContent = state.settings.timer ? fmtDur(state.settings.timer * 1000) : T('off'); }
+  const stepTimer = (d) => { state.settings.timer = Math.max(0, Math.min(1800, state.settings.timer + d)); save(); renderTimerDefault(); };
+  $('timerMinus').onclick = () => stepTimer(-15);
+  $('timerPlus').onclick = () => stepTimer(15);
+  renderTimerDefault();
+  $('winnerSkip').onclick = skipWinner;
+  $('overlay').onclick = (e) => { if (e.target === e.currentTarget) closeWinner(); };
+  $('addForm').onsubmit = (e) => {
+    e.preventDefault();
+    const v = $('addInput').value;
+    if (v.trim()) addPeople(v);
+    $('addInput').value = '';
+    $('addInput').focus();
+  };
+
+  // ---------- Share via URL ----------
+  // The whole setup travels in the URL hash (#cfg=...), deflate-compressed + base64url.
+  // The hash is never sent to a server.
+  const b64u = {
+    enc: (bytes) => { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+    dec: (str) => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); },
+  };
+  async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+  async function encodeCfg(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if ('CompressionStream' in window) return 'z' + b64u.enc(await pipe(raw, new CompressionStream('deflate-raw')));
+    return 'j' + b64u.enc(raw);
+  }
+  async function decodeCfg(str) {
+    const kind = str[0], bytes = b64u.dec(str.slice(1));
+    const raw = kind === 'z' ? await pipe(bytes, new DecompressionStream('deflate-raw')) : bytes;
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+  function buildPayload(incStats, incRound) {
+    const idx = new Map(state.people.map((p, i) => [p.id, i]));
+    const out = {
+      v: 1,
+      p: state.people.map(p => (p.timer != null ? [p.name, p.c, p.timer] : [p.name, p.c])),
+      s: { timer: state.settings.timer, speed: state.settings.speed },
+    };
+    if (incRound) out.r = { n: state.round.n, picked: state.round.picked.map(id => idx.get(id)), skipped: state.round.skipped.map(id => idx.get(id)) };
+    if (incStats) {
+      out.st = state.people.map(p => { const s = stat(p.id); return [s.count, s.last, s.skips || 0, Math.round(s.talk || 0), s.turns || 0]; });
+      out.h = state.history.filter(h => idx.has(h.id)).map(h => [idx.get(h.id), h.ts, h.round]);
+      if (!incRound) out.rn = state.round.n;
+    }
+    return out;
+  }
+  function applyPayload(d) {
+    if (d?.v !== 1 || !Array.isArray(d.p)) throw new Error('bad payload');
+    const people = d.p.map(([name, c, timer], i) => {
+      const p = { id: uid() + i, name: String(name).slice(0, 60), c: Number.isInteger(c) ? c : i % PALETTE.length };
+      if (Number.isFinite(timer)) p.timer = timer;
+      return p;
+    });
+    const at = (i) => people[i]?.id;
+    const next = defaultState();
+    next.people = people;
+    next.settings = Object.assign(next.settings, state.settings, d.s || {});
+    if (d.r) next.round = { n: d.r.n || 1, picked: (d.r.picked || []).map(at).filter(Boolean), skipped: (d.r.skipped || []).map(at).filter(Boolean) };
+    else if (d.rn) next.round.n = d.rn + 1;
+    people.forEach((p, i) => {
+      const st = d.st?.[i];
+      next.stats[p.id] = st ? { count: st[0] || 0, last: st[1] || null, skips: st[2] || 0, talk: st[3] || 0, turns: st[4] || 0 }
+                            : { count: 0, last: null, skips: 0 };
+    });
+    next.history = (d.h || []).filter(h => at(h[0])).map(([i, ts, round]) => ({ id: at(i), name: people[i].name, ts, round }));
+    stopTimer(false);
+    state = next;
+    save(); hideBanner(); renderSoundBtn(); renderSpeed(); renderTimerDefault(); render();
+  }
+
+  let shareUrl = '';
+  async function refreshShareLink() {
+    const payload = buildPayload($('incStats').checked, $('incRound').checked);
+    const base = location.href.split('#')[0];
+    shareUrl = `${base}#cfg=${await encodeCfg(payload)}`;
+    $('shareLink').value = shareUrl;
+    $('shareCopy').textContent = T('copy');
+  }
+  function openShare() {
+    if (spinning) return;
+    $('shareOverlay').hidden = false;
+    refreshShareLink().then(() => { $('shareLink').focus(); $('shareLink').select(); });
+  }
+  const closeShare = () => { $('shareOverlay').hidden = true; };
+  async function copyShare() {
+    try { await navigator.clipboard.writeText(shareUrl); }
+    catch { $('shareLink').select(); document.execCommand('copy'); }
+    $('shareCopy').textContent = T('copied');
+  }
+
+  let pendingImport = null;
+  function clearHash() { history.replaceState(null, '', location.pathname + location.search); }
+  async function checkHashImport() {
+    const m = location.hash.match(/^#cfg=([A-Za-z0-9_-]+)$/);
+    if (!m) return false;
+    try {
+      pendingImport = await decodeCfg(m[1]);
+      if (pendingImport?.v !== 1 || !Array.isArray(pendingImport.p)) throw 0;
+    } catch {
+      clearHash(); alert(T('importBad')); return false;
+    }
+    $('importText').textContent = T('importDesc', { n: pendingImport.p.length });
+    const ul = $('importNames'); ul.innerHTML = '';
+    pendingImport.p.forEach(([name, c], i) => {
+      const li = document.createElement('li');
+      li.append(avatarEl({ name: String(name), c: Number.isInteger(c) ? c : i }));
+      li.append(document.createTextNode(String(name)));
+      ul.append(li);
+    });
+    hideBanner();
+    $('importOverlay').hidden = false;
+    $('importOk').focus();
+    return true;
+  }
+  function finishImport(accept) {
+    if (accept && pendingImport) {
+      try { applyPayload(pendingImport); } catch { alert(T('importBad')); }
+    }
+    pendingImport = null;
+    $('importOverlay').hidden = true;
+    clearHash();
+  }
+  const anyDialogOpen = () => !$('shareOverlay').hidden || !$('importOverlay').hidden;
+  $('shareBtn').onclick = openShare;
+  $('shareClose').onclick = closeShare;
+  $('shareCopy').onclick = copyShare;
+  $('incStats').onchange = $('incRound').onchange = refreshShareLink;
+  $('shareOverlay').onclick = (e) => { if (e.target === e.currentTarget) closeShare(); };
+  $('importOk').onclick = () => finishImport(true);
+  $('importCancel').onclick = () => finishImport(false);
+  window.addEventListener('hashchange', checkHashImport);
+
+  document.addEventListener('keydown', (e) => {
+    if (anyDialogOpen()) {
+      if (e.key === 'Escape') { e.preventDefault(); if (!$('importOverlay').hidden) finishImport(false); else closeShare(); }
+      return;
+    }
+    if (!$('overlay').hidden) {
+      if (e.key === 'Enter') { e.preventDefault(); acceptWinner(); }
+      if (e.key === 'Escape') { e.preventDefault(); closeWinner(); }
+      return;
+    }
+    if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) {
+      e.preventDefault(); spin();
+    }
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', drawWheel);
+  const THEME_KEY = KEY + ':theme';
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_ICON = { auto: '🌗', light: '☀️', dark: '🌙' };
+  let theme = document.documentElement.dataset.theme || 'auto';
+  function renderThemeBtn() {
+    const key = 'theme' + theme[0].toUpperCase() + theme.slice(1);
+    $('themeBtn').textContent = THEME_ICON[theme];
+    $('themeBtn').title = T(key);
+    $('themeBtn').setAttribute('aria-label', T(key));
+  }
+  $('themeBtn').onclick = () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    if (theme === 'auto') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem(THEME_KEY, theme); } catch {}
+    renderThemeBtn();
+    drawWheel();
+  };
+  document.fonts?.ready.then(drawWheel);
+
+  function renderSpeed() {
+    document.querySelectorAll('#speedSeg button').forEach(b =>
+      b.setAttribute('aria-pressed', b.dataset.speed === state.settings.speed));
+  }
+  document.querySelectorAll('#speedSeg button').forEach(b => b.onclick = () => {
+    state.settings.speed = b.dataset.speed; save(); renderSpeed();
+  });
+
+  $('langSel').onchange = (e) => setLang(e.target.value);
+  applyStatic();
+  renderSoundBtn();
+  renderThemeBtn();
+  renderSpeed();
+  renderTimerDefault();
+  render();
+  checkHashImport().then(importing => { if (!importing) maybeShowBanner(); });
+})();
+</script>
+</body>
+</html>
